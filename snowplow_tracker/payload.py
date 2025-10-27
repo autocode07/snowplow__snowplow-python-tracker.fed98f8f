@@ -81,19 +81,6 @@ class Payload:
             :type  json_encoder:            function | None
         """
 
-        if dict_ is not None and dict_ != {}:
-
-            json_dict = json.dumps(dict_, ensure_ascii=False, default=json_encoder)
-
-            if encode_base64:
-                encoded_dict = base64.urlsafe_b64encode(json_dict.encode("utf-8"))
-                if not isinstance(encoded_dict, str):
-                    encoded_dict = encoded_dict.decode("utf-8")
-                self.add(type_when_encoded, encoded_dict)
-
-            else:
-                self.add(type_when_not_encoded, json_dict)
-
     def get(self) -> PayloadDict:
         """
             Returns the context dictionary from the Payload object
