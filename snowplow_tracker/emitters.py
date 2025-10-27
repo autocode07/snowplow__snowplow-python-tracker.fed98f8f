@@ -160,9 +160,9 @@ class Emitter(object):
                 self.bytes_queued += len(str(payload))
 
             if self.method == "post":
-                self.buffer.append({key: str(payload[key]) for key in payload})
-            else:
                 self.buffer.append(payload)
+            else:
+                self.buffer.append({key: str(payload[key]) for key in payload})
 
             if self.reached_limit():
                 self.flush()
