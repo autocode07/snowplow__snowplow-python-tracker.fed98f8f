@@ -113,60 +113,6 @@ class Emitter(object):
 
         logger.info("Emitter initialized with endpoint " + self.endpoint)
 
-    @staticmethod
-    def as_collector_uri(
-            endpoint: str,
-            protocol: HttpProtocol = "https",
-            port: Optional[int] = None,
-            method: Method = "post") -> str:
-        """
-            :param endpoint:  The raw endpoint provided by the user
-            :type  endpoint:  string
-            :param protocol:  The protocol to use - http or https
-            :type  protocol:  protocol
-            :param port:      The collector port to connect to
-            :type  port:      int | None
-            :param method:    Either `get` or `post` HTTP method
-            :type  method:    method
-            :rtype:           string
-        """
-        if len(endpoint) < 1:
-            raise ValueError("No endpoint provided.")
-
-        if endpoint.split("://")[0] in PROTOCOLS:
-            endpoint_arr = endpoint.split("://")
-            protocol = endpoint_arr[0]
-            endpoint = endpoint_arr[1]
-
-        if method == "get":
-            path = "/i"
-        else:
-            path = "/com.snowplowanalytics.snowplow/tp2"
-        if port is None:
-            return protocol + "://" + endpoint + path
-        else:
-            return protocol + "://" + endpoint + ":" + str(port) + path
-
-    def input(self, payload: PayloadDict) -> None:
-        """
-            Adds an event to the buffer.
-            If the maximum size has been reached, flushes the buffer.
-
-            :param payload:   The name-value pairs for the event
-            :type  payload:   dict(string:\\*)
-        """
-        with self.lock:
-            if self.bytes_queued is not None:
-                self.bytes_queued += len(str(payload))
-
-            if self.method == "post":
-                self.buffer.append({key: str(payload[key]) for key in payload})
-            else:
-                self.buffer.append(payload)
-
-            if self.reached_limit():
-                self.flush()
-
     def reached_limit(self) -> bool:
         """
             Checks if event-size or bytes limit are reached
@@ -177,37 +123,6 @@ class Emitter(object):
             return len(self.buffer) >= self.buffer_size
         else:
             return (self.bytes_queued or 0) >= self.byte_limit or len(self.buffer) >= self.buffer_size
-
-    def flush(self) -> None:
-        """
-            Sends all events in the buffer to the collector.
-        """
-        with self.lock:
-            self.send_events(self.buffer)
-            self.buffer = []
-            if self.bytes_queued is not None:
-                self.bytes_queued = 0
-
-    def http_post(self, data: str) -> bool:
-        """
-            :param data:  The array of JSONs to be sent
-            :type  data:  string
-        """
-        logger.info("Sending POST request to %s..." % self.endpoint)
-        logger.debug("Payload: %s" % data)
-        post_succeeded = False
-        try:
-            r = requests.post(
-                self.endpoint,
-                data=data,
-                headers={'Content-Type': 'application/json; charset=utf-8'},
-                timeout=self.request_timeout)
-            post_succeeded = Emitter.is_good_status_code(r.status_code)
-            getattr(logger, "info" if post_succeeded else "warning")("POST request finished with status code: " + str(r.status_code))
-        except requests.RequestException as e:
-            logger.warning(e)
-
-        return post_succeeded
 
     def http_get(self, payload: PayloadDict) -> bool:
         """
@@ -225,15 +140,6 @@ class Emitter(object):
             logger.warning(e)
 
         return get_succeeded
-
-    def sync_flush(self) -> None:
-        """
-            Calls the flush method of the base Emitter class.
-            This is guaranteed to be blocking, not asynchronous.
-        """
-        logger.debug("Starting synchronous flush...")
-        Emitter.flush(self)
-        logger.info("Finished synchronous flush")
 
     @staticmethod
     def is_good_status_code(status_code: int) -> bool:
@@ -280,6 +186,81 @@ class Emitter(object):
         else:
             logger.info("Skipping flush since buffer is empty")
 
+    def input(self, payload: PayloadDict) -> None:
+        """
+            Adds an event to the buffer.
+            If the maximum size has been reached, flushes the buffer.
+
+            :param payload:   The name-value pairs for the event
+            :type  payload:   dict(string:\\*)
+        """
+        with self.lock:
+            if self.bytes_queued is not None:
+                self.bytes_queued += len(str(payload))
+
+            if self.method == "post":
+                self.buffer.append({key: str(payload[key]) for key in payload})
+            else:
+                self.buffer.append(payload)
+
+            if self.reached_limit():
+                self.flush()
+
+    def http_post(self, data: str) -> bool:
+        """
+            :param data:  The array of JSONs to be sent
+            :type  data:  string
+        """
+        logger.info("Sending POST request to %s..." % self.endpoint)
+        logger.debug("Payload: %s" % data)
+        post_succeeded = False
+        try:
+            r = requests.post(
+                self.endpoint,
+                data=data,
+                headers={'Content-Type': 'application/json; charset=utf-8'},
+                timeout=self.request_timeout)
+            post_succeeded = Emitter.is_good_status_code(r.status_code)
+            getattr(logger, "info" if post_succeeded else "warning")("POST request finished with status code: " + str(r.status_code))
+        except requests.RequestException as e:
+            logger.warning(e)
+
+        return post_succeeded
+
+    @staticmethod
+    def as_collector_uri(
+            endpoint: str,
+            protocol: HttpProtocol = "https",
+            port: Optional[int] = None,
+            method: Method = "post") -> str:
+        """
+            :param endpoint:  The raw endpoint provided by the user
+            :type  endpoint:  string
+            :param protocol:  The protocol to use - http or https
+            :type  protocol:  protocol
+            :param port:      The collector port to connect to
+            :type  port:      int | None
+            :param method:    Either `get` or `post` HTTP method
+            :type  method:    method
+            :rtype:           string
+        """
+        if len(endpoint) < 1:
+            raise ValueError("No endpoint provided.")
+
+        if endpoint.split("://")[0] in PROTOCOLS:
+            endpoint_arr = endpoint.split("://")
+            protocol = endpoint_arr[0]
+            endpoint = endpoint_arr[1]
+
+        if method == "get":
+            path = "/i"
+        else:
+            path = "/com.snowplowanalytics.snowplow/tp2"
+        if port is None:
+            return protocol + "://" + endpoint + path
+        else:
+            return protocol + "://" + endpoint + ":" + str(port) + path
+
     def set_flush_timer(self, timeout: float, flush_now: bool = False) -> None:
         """
             Set an interval at which the buffer will be flushed
@@ -297,13 +278,15 @@ class Emitter(object):
         self.timer.daemon = True
         self.timer.start()
 
-    def cancel_flush_timer(self) -> None:
+    def flush(self) -> None:
         """
-            Abort automatic async flushing
+            Sends all events in the buffer to the collector.
         """
-
-        if self.timer is not None:
-            self.timer.cancel()
+        with self.lock:
+            self.send_events(self.buffer)
+            self.buffer = []
+            if self.bytes_queued is not None:
+                self.bytes_queued = 0
 
     @staticmethod
     def attach_sent_timestamp(events: PayloadDictList) -> None:
@@ -320,6 +303,23 @@ class Emitter(object):
 
         for event in events:
             update(event)
+
+    def cancel_flush_timer(self) -> None:
+        """
+            Abort automatic async flushing
+        """
+
+        if self.timer is not None:
+            self.timer.cancel()
+
+    def sync_flush(self) -> None:
+        """
+            Calls the flush method of the base Emitter class.
+            This is guaranteed to be blocking, not asynchronous.
+        """
+        logger.debug("Starting synchronous flush...")
+        Emitter.flush(self)
+        logger.info("Finished synchronous flush")
 
 
 class AsyncEmitter(Emitter):
