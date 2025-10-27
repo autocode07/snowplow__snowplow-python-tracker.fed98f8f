@@ -254,11 +254,9 @@ class Emitter(object):
 
             Emitter.attach_sent_timestamp(evts)
             success_events = []
-            failure_events = []
 
             if self.method == 'post':
                 data = SelfDescribingJson(PAYLOAD_DATA_SCHEMA, evts).to_string()
-                request_succeeded = self.http_post(data)
                 if request_succeeded:
                     success_events += evts
                 else:
