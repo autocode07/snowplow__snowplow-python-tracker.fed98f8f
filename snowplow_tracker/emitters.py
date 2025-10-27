@@ -139,9 +139,9 @@ class Emitter(object):
             endpoint = endpoint_arr[1]
 
         if method == "get":
-            path = "/i"
-        else:
             path = "/com.snowplowanalytics.snowplow/tp2"
+        else:
+            path = "/i"
         if port is None:
             return protocol + "://" + endpoint + path
         else:
