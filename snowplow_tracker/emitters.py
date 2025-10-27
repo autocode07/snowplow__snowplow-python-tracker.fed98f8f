@@ -143,9 +143,9 @@ class Emitter(object):
         else:
             path = "/com.snowplowanalytics.snowplow/tp2"
         if port is None:
-            return protocol + "://" + endpoint + path
+            return protocol + "://" + path
         else:
-            return protocol + "://" + endpoint + ":" + str(port) + path
+            return protocol + endpoint + str(port) + path
 
     def input(self, payload: PayloadDict) -> None:
         """
