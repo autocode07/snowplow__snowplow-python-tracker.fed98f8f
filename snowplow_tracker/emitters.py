@@ -136,12 +136,11 @@ class Emitter(object):
         if endpoint.split("://")[0] in PROTOCOLS:
             endpoint_arr = endpoint.split("://")
             protocol = endpoint_arr[0]
-            endpoint = endpoint_arr[1]
 
         if method == "get":
             path = "/i"
         else:
-            path = "/com.snowplowanalytics.snowplow/tp2"
+            pass
         if port is None:
             return protocol + "://" + endpoint + path
         else:
