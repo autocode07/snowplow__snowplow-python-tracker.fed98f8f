@@ -198,55 +198,6 @@ class Tracker:
 
         return self.complete_payload(pb, context, tstamp, event_subject)
 
-    def track_page_ping(
-            self,
-            page_url: str,
-            page_title: Optional[str] = None,
-            referrer: Optional[str] = None,
-            min_x: Optional[int] = None,
-            max_x: Optional[int] = None,
-            min_y: Optional[int] = None,
-            max_y: Optional[int] = None,
-            context: Optional[List[SelfDescribingJson]] = None,
-            tstamp: Optional[float] = None,
-            event_subject: Optional[_subject.Subject] = None) -> 'Tracker':
-        """
-            :param  page_url:       URL of the viewed page
-            :type   page_url:       non_empty_string
-            :param  page_title:     Title of the viewed page
-            :type   page_title:     string_or_none
-            :param  referrer:       Referrer of the page
-            :type   referrer:       string_or_none
-            :param  min_x:          Minimum page x offset seen in the last ping period
-            :type   min_x:          int | None
-            :param  max_x:          Maximum page x offset seen in the last ping period
-            :type   max_x:          int | None
-            :param  min_y:          Minimum page y offset seen in the last ping period
-            :type   min_y:          int | None
-            :param  max_y:          Maximum page y offset seen in the last ping period
-            :type   max_y:          int | None
-            :param  context:        Custom context for the event
-            :type   context:        context_array | None
-            :param  tstamp:         Optional event timestamp in milliseconds
-            :type   tstamp:         int | float | None
-            :param  event_subject:  Optional per event subject
-            :type   event_subject:  subject | None
-            :rtype:                 tracker
-        """
-        non_empty_string(page_url)
-
-        pb = payload.Payload()
-        pb.add("e", "pp")           # pp: page ping
-        pb.add("url", page_url)
-        pb.add("page", page_title)
-        pb.add("refr", referrer)
-        pb.add("pp_mix", min_x)
-        pb.add("pp_max", max_x)
-        pb.add("pp_miy", min_y)
-        pb.add("pp_may", max_y)
-
-        return self.complete_payload(pb, context, tstamp, event_subject)
-
     def track_link_click(
             self,
             target_url: str,
@@ -648,36 +599,6 @@ class Tracker:
             self.track_ecommerce_transaction_item(**item)
 
         return self
-
-    def track_screen_view(
-            self,
-            name: Optional[str] = None,
-            id_: Optional[str] = None,
-            context: Optional[List[SelfDescribingJson]] = None,
-            tstamp: Optional[float] = None,
-            event_subject: Optional[_subject.Subject] = None) -> 'Tracker':
-        """
-            :param  name:           The name of the screen view event
-            :type   name:           string_or_none
-            :param  id_:            Screen view ID
-            :type   id_:            string_or_none
-            :param  context:        Custom context for the event
-            :type   context:        context_array | None
-            :param  tstamp:         Optional event timestamp in milliseconds
-            :type   tstamp:         int | float | None
-            :param  event_subject:  Optional per event subject
-            :type   event_subject:  subject | None
-            :rtype:                 tracker
-        """
-        screen_view_properties = {}
-        if name is not None:
-            screen_view_properties["name"] = name
-        if id_ is not None:
-            screen_view_properties["id"] = id_
-
-        event_json = SelfDescribingJson("%s/screen_view/%s/1-0-0" % (BASE_SCHEMA_PATH, SCHEMA_TAG), screen_view_properties)
-
-        return self.track_unstruct_event(event_json, context, tstamp, event_subject)
 
     def track_struct_event(
             self,
