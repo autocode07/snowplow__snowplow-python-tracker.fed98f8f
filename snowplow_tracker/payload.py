@@ -42,13 +42,6 @@ class Payload:
     Methods to add to the payload
     """
 
-    def add(self, name: str, value: Any) -> None:
-        """
-            Add a name value pair to the Payload object
-        """
-        if not (value == "" or value is None):
-            self.nv_pairs[name] = value
-
     def add_dict(self, dict_: PayloadDict, base64: bool = False) -> None:
         """
             Add a dict of name value pairs to the Payload object
