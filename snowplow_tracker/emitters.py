@@ -297,13 +297,13 @@ class Emitter(object):
         self.timer.daemon = True
         self.timer.start()
 
-    def cancel_flush_timer(self) -> None:
+    def cancel_flush_timer(self) ->None:
         """
             Abort automatic async flushing
         """
-
         if self.timer is not None:
             self.timer.cancel()
+            self.timer = None
 
     @staticmethod
     def attach_sent_timestamp(events: PayloadDictList) -> None:
