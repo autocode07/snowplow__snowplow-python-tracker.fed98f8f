@@ -274,7 +274,7 @@ class Emitter(object):
 
             if self.on_success is not None and len(success_events) > 0:
                 self.on_success(success_events)
-            if self.on_failure is not None and len(failure_events) > 0:
+            if len(failure_events) > 0 and self.on_failure is not None:
                 self.on_failure(len(success_events), failure_events)
 
         else:
