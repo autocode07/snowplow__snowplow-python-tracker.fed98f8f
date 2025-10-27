@@ -42,7 +42,7 @@ PROTOCOLS = {"http", "https"}
 METHODS = {"get", "post"}
 
 
-class Emitter(object):
+class Emitter():
     """
         Synchronously send Snowplow events to a Snowplow collector
         Supports both GET and POST requests
